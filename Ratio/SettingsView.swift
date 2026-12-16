@@ -83,7 +83,7 @@ struct SettingsView: View {
             choices += store.ratios.map { .place(side, percent: $0.percent) }
         }
         choices += store.ratios.map { .tile(leftPercent: $0.percent) }
-        choices.append(.fill)
+        choices += [.fill, .display(step: 1), .display(step: -1)]
         if !choices.contains(current) { choices.append(current) }
         return choices
     }

@@ -47,6 +47,8 @@ final class RatioStore: ObservableObject {
         let added: [(flag: String, shortcut: Shortcut)] = [
             ("addedTileShortcut", Shortcut.tileDefault),
             ("addedFillShortcut", Shortcut.fillDefault),
+            ("addedNextDisplayShortcut", Shortcut.nextDisplayDefault),
+            ("addedPreviousDisplayShortcut", Shortcut.previousDisplayDefault),
         ]
         var changed = false
         for (flag, new) in added where !UserDefaults.standard.bool(forKey: flag) {
@@ -90,6 +92,8 @@ final class RatioStore: ObservableObject {
             mover.tile(leftPercent: left)
         case .fill:
             mover.fill()
+        case .display(let step):
+            mover.moveToDisplay(step)
         }
     }
 

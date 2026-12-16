@@ -19,6 +19,7 @@ Stack: Swift 5 mode, SwiftUI MenuBarExtra, Accessibility API (AXUIElement) to mo
 - [x] Editable shortcuts in Settings (recorder); defaults ⌃⌥← left 40%, ⌃⌥→ right 60% (pulled forward from M2, 2026-12-16, as Dries drops Rectangle)
 - [x] Settings window: add, remove, reorder ratios; open at login
 - [x] ⌃⌥↩ fills the screen (usable area, not macOS full screen), 2026-12-16
+- [x] ⌃⌥⇧↑ / ⌃⌥⇧↓ move the window to the next / previous display, same side and size, 2026-12-16
 - [ ] Dries uses it daily for a few days (Rectangle uninstalled); note friction
 - [ ] Long-lead, start now: keep a build diary (docs/DIARY.md) and screenshots for the case study
 

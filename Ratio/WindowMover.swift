@@ -95,6 +95,33 @@ final class WindowMover {
         last = nil
     }
 
+    /// Move the front window to the next (`step` 1) or previous (-1) display,
+    /// keeping where it sits and how big it is relative to the screen, so a
+    /// left 40% window lands as left 40%. Displays are ordered left to right;
+    /// the last wraps to the first.
+    func moveToDisplay(_ step: Int) {
+        guard ensureTrusted() else { return }
+        guard let window = focusedWindow(), let current = frame(of: window),
+              let source = visibleArea(containing: current) else { return NSSound.beep() }
+        let areas = displayAreas()
+        guard areas.count > 1, let from = areas.firstIndex(of: source) else { return NSSound.beep() }
+        let target = areas[((from + step) % areas.count + areas.count) % areas.count]
+
+        func scale(_ v: CGFloat, _ from0: CGFloat, _ fromLen: CGFloat, _ to0: CGFloat, _ toLen: CGFloat) -> CGFloat {
+            (to0 + (v - from0) / fromLen * toLen).rounded()
+        }
+        let x = scale(current.minX, source.minX, source.width, target.minX, target.width)
+        let y = scale(current.minY, source.minY, source.height, target.minY, target.height)
+        let maxX = scale(current.maxX, source.minX, source.width, target.minX, target.width)
+        let maxY = scale(current.maxY, source.minY, source.height, target.minY, target.height)
+        let moved = CGRect(x: x, y: y, width: maxX - x, height: maxY - y)
+        setFrame(moved, of: window)
+        // Keep ⌃⌥⇧←/→ cycling from where the window is now.
+        if let last, CFEqual(last.window, window) {
+            self.last = LastMove(window: window, side: last.side, index: last.index, frame: frame(of: window) ?? moved)
+        }
+    }
+
     private func apply(_ ratio: Ratio, side: Side, to window: AXUIElement, index: Int) {
         guard let current = frame(of: window), let area = visibleArea(containing: current) else {
             return NSSound.beep()
@@ -174,15 +201,26 @@ final class WindowMover {
     /// The visible area (minus menu bar and Dock) of the screen holding most of
     /// the window, converted to Accessibility coordinates.
     private func visibleArea(containing window: CGRect) -> CGRect? {
-        guard let primary = NSScreen.screens.first else { return nil }
-        let height = primary.frame.height
-        func toAX(_ r: CGRect) -> CGRect {
-            CGRect(x: r.minX, y: height - r.maxY, width: r.width, height: r.height)
-        }
+        guard let toAX = axConverter() else { return nil }
         let best = NSScreen.screens.max { a, b in
             toAX(a.frame).intersection(window).area < toAX(b.frame).intersection(window).area
         }
         return best.map { toAX($0.visibleFrame) }
+    }
+
+    /// Every display's usable area in AX coordinates, left to right.
+    private func displayAreas() -> [CGRect] {
+        guard let toAX = axConverter() else { return [] }
+        return NSScreen.screens
+            .sorted { ($0.frame.minX, $0.frame.minY) < ($1.frame.minX, $1.frame.minY) }
+            .map { toAX($0.visibleFrame) }
+    }
+
+    /// NSScreen (bottom-left origin) to AX (top-left origin on the primary screen).
+    private func axConverter() -> ((CGRect) -> CGRect)? {
+        guard let primary = NSScreen.screens.first else { return nil }
+        let height = primary.frame.height
+        return { r in CGRect(x: r.minX, y: height - r.maxY, width: r.width, height: r.height) }
     }
 }
 

@@ -95,6 +95,11 @@ private struct MenuContent: View {
 
         Button(title(.fill)) { WindowMover.shared.fill() }
 
+        Section("Displays") {
+            Button(title(.display(step: 1))) { WindowMover.shared.moveToDisplay(1) }
+            Button(title(.display(step: -1))) { WindowMover.shared.moveToDisplay(-1) }
+        }
+
         Divider()
         Button("Settings…") {
             openWindow(id: "settings")

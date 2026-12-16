@@ -13,6 +13,7 @@ Works on macOS 14 or later, Apple Silicon and Intel.
 ## Use
 
 - **⌃⌥←** puts the front window on the left at 40%. **⌃⌥→** puts it on the right at 60%.
+- **⌃⌥Space** splits your two front windows 40/60: the one further left gets 40%, the other 60%.
 - **⌃⌥⇧←** and **⌃⌥⇧→** step through your ratio list on that side.
 - The menu bar icon lists every ratio for both sides.
 - **Settings** lets you change any shortcut, add new ones, and add, remove or reorder ratios.

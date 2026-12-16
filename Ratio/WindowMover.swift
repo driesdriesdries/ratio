@@ -62,6 +62,29 @@ final class WindowMover {
         apply(ratio, side: side, to: window, index: ratios.firstIndex(of: ratio) ?? 0)
     }
 
+    /// Tile the two front windows on the current screen: the one further left
+    /// gets `leftPercent`, the other gets the rest. With only one window, it
+    /// just goes left.
+    func tile(leftPercent: Int) {
+        guard ensureTrusted() else { return }
+        guard let front = focusedWindow(), let frontFrame = frame(of: front),
+              let area = visibleArea(containing: frontFrame) else { return NSSound.beep() }
+        let leftRatio = Ratio(percent: leftPercent)
+        let rightRatio = Ratio(percent: 100 - leftPercent)
+
+        guard let (other, otherFrame) = nextWindow(behind: front, on: area) else {
+            setFrame(Layout.frame(in: area, side: .left, ratio: leftRatio), of: front)
+            last = nil
+            return
+        }
+        // On a tie (e.g. both maximized) the active window goes left.
+        let frontIsLeft = frontFrame.midX <= otherFrame.midX
+        let (leftWindow, rightWindow) = frontIsLeft ? (front, other) : (other, front)
+        setFrame(Layout.frame(in: area, side: .left, ratio: leftRatio), of: leftWindow)
+        setFrame(Layout.frame(in: area, side: .right, ratio: rightRatio), of: rightWindow)
+        last = nil
+    }
+
     private func apply(_ ratio: Ratio, side: Side, to window: AXUIElement, index: Int) {
         guard let current = frame(of: window), let area = visibleArea(containing: current) else {
             return NSSound.beep()
@@ -81,6 +104,37 @@ final class WindowMover {
         guard AXUIElementCopyAttributeValue(axApp, kAXFocusedWindowAttribute as CFString, &value) == .success,
               let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         return (value as! AXUIElement)
+    }
+
+    /// The next normal window down the stacking order (front to back) that is
+    /// on the given screen area, skipping `front`. CGWindowList gives the order
+    /// and bounds (no Screen Recording permission needed for these); the
+    /// window is then matched to its Accessibility element by frame.
+    private func nextWindow(behind front: AXUIElement, on area: CGRect) -> (AXUIElement, CGRect)? {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] else { return nil }
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        for info in list {
+            guard (info[kCGWindowLayer as String] as? Int) == 0,
+                  let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != ownPID,
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: boundsDict),
+                  bounds.width > 100, bounds.height > 100,
+                  bounds.intersection(area).area > bounds.area / 2,
+                  let window = axWindow(pid: pid, matching: bounds),
+                  !CFEqual(window, front) else { continue }
+            return (window, frame(of: window) ?? bounds)
+        }
+        return nil
+    }
+
+    private func axWindow(pid: pid_t, matching bounds: CGRect) -> AXUIElement? {
+        let app = AXUIElementCreateApplication(pid)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
+              let windows = value as? [AXUIElement] else { return nil }
+        return windows.first { frame(of: $0)?.isClose(to: bounds, tolerance: 2) == true }
     }
 
     private func frame(of window: AXUIElement) -> CGRect? {

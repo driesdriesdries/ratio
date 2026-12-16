@@ -45,9 +45,16 @@ private struct MenuContent: View {
         ForEach(Side.allCases, id: \.self) { side in
             Section(side.label) {
                 ForEach(store.ratios) { ratio in
-                    Button(title(side, ratio)) {
+                    Button(title(.place(side, percent: ratio.percent))) {
                         WindowMover.shared.place(side, ratio: ratio, ratios: store.ratios)
                     }
+                }
+            }
+        }
+        Section("Two windows") {
+            ForEach(store.ratios) { ratio in
+                Button(title(.tile(leftPercent: ratio.percent))) {
+                    WindowMover.shared.tile(leftPercent: ratio.percent)
                 }
             }
         }
@@ -63,11 +70,9 @@ private struct MenuContent: View {
     }
 
     /// "Left 40%", plus its shortcut when one is set, e.g. "Left 40%   ⌃⌥←".
-    private func title(_ side: Side, _ ratio: Ratio) -> String {
-        let name = "\(side.label) \(ratio.label)"
-        guard let combo = store.shortcuts.first(where: {
-            $0.action == .place(side, percent: ratio.percent) && $0.combo.isSet
-        })?.combo else { return name }
-        return "\(name)    \(combo.display)"
+    private func title(_ action: ShortcutAction) -> String {
+        guard let combo = store.shortcuts.first(where: { $0.action == action && $0.combo.isSet })?.combo
+        else { return action.label }
+        return "\(action.label)    \(combo.display)"
     }
 }

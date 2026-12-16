@@ -46,7 +46,7 @@ struct KeyCombo: Codable, Hashable {
         return (event.charactersIgnoringModifiers ?? "?").uppercased()
     }
 
-    static func arrow(_ code: Int, _ modifiers: Int) -> KeyCombo {
+    static func special(_ code: Int, _ modifiers: Int) -> KeyCombo {
         KeyCombo(keyCode: UInt32(code), modifiers: UInt32(modifiers), key: specialKeys[code] ?? "?")
     }
 }

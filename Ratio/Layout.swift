@@ -11,10 +11,10 @@ struct Ratio: Hashable, Identifiable {
     var percent: Int
     var id: Int { percent }
 
-    /// 33 and 66/67 snap to exact thirds so two windows tile without a gap.
+    /// Thirds (33/34 and 66/67) snap exactly so two windows tile without a gap.
     var fraction: CGFloat {
         switch percent {
-        case 33: return 1.0 / 3.0
+        case 33, 34: return 1.0 / 3.0
         case 66, 67: return 2.0 / 3.0
         default: return CGFloat(percent) / 100.0
         }

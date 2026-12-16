@@ -38,6 +38,23 @@ final class RatioStore: ObservableObject {
         } else {
             shortcuts = Shortcut.defaults
         }
+        migrate()
+    }
+
+    /// Give existing users shortcuts added to the defaults after they saved
+    /// theirs, once, unless the keys are already in use.
+    private func migrate() {
+        let key = "addedTileShortcut"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        let tile = Shortcut.tileDefault
+        if !shortcuts.contains(where: { $0.combo == tile.combo || $0.action == tile.action }) {
+            shortcuts.append(tile)
+            // Save explicitly: didSet may not fire while still inside init.
+            if let data = try? JSONEncoder().encode(shortcuts) {
+                UserDefaults.standard.set(data, forKey: shortcutsKey)
+            }
+        }
     }
 
     // MARK: Shortcuts
@@ -64,6 +81,8 @@ final class RatioStore: ObservableObject {
             mover.cycle(side, ratios: ratios)
         case .place(let side, let percent):
             mover.place(side, ratio: Ratio(percent: percent), ratios: ratios)
+        case .tile(let left):
+            mover.tile(leftPercent: left)
         }
     }
 

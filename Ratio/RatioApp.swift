@@ -9,7 +9,7 @@ struct RatioApp: App {
         MenuBarExtra {
             MenuContent(store: store)
         } label: {
-            Image(systemName: "aspectratio")
+            Image(nsImage: MenuBarIcon.image)
         }
         .menuBarExtraStyle(.menu)
 
@@ -18,6 +18,40 @@ struct RatioApp: App {
         }
         .windowResizability(.contentSize)
     }
+}
+
+/// The menu bar icon in shocking pink with a white outline, so Dries's own apps (Ratio, Pastrami, Encore)
+/// stand out from the rest of the menu bar. Not a template image, so macOS
+/// leaves the colour alone.
+enum MenuBarIcon {
+    static let pink = NSColor(srgbRed: 0xFC / 255.0, green: 0x0F / 255.0, blue: 0xC0 / 255.0, alpha: 1) // shocking pink #FC0FC0
+
+    /// The symbol in pink, with a 1 pt white outline made by drawing a white
+    /// copy around it in eight directions first.
+    static let image: NSImage = {
+        func symbol(_ color: NSColor) -> NSImage {
+            let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+                .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+            return NSImage(systemSymbolName: "aspectratio", accessibilityDescription: "Ratio")!
+                .withSymbolConfiguration(config)!
+        }
+        let pinkSymbol = symbol(pink)
+        let whiteSymbol = symbol(.white)
+        let pad: CGFloat = 1
+        let size = NSSize(width: pinkSymbol.size.width + pad * 2, height: pinkSymbol.size.height + pad * 2)
+        let image = NSImage(size: size, flipped: false) { _ in
+            let base = NSRect(origin: NSPoint(x: pad, y: pad), size: pinkSymbol.size)
+            let d = pad, e = pad * 0.7
+            for (dx, dy) in [(d, 0), (-d, 0), (0, d), (0, -d), (e, e), (e, -e), (-e, e), (-e, -e)] {
+                whiteSymbol.draw(in: base.offsetBy(dx: dx, dy: dy))
+            }
+            pinkSymbol.draw(in: base)
+            return true
+        }
+        image.isTemplate = false
+        image.accessibilityDescription = "Ratio"
+        return image
+    }()
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {

@@ -1,0 +1,132 @@
+import AppKit
+import ApplicationServices
+
+/// Moves and resizes the frontmost window through the Accessibility API.
+///
+/// Coordinates: the Accessibility API uses a top-left origin anchored to the
+/// primary screen, while NSScreen uses a bottom-left origin. Everything here
+/// works in Accessibility (top-left) space.
+final class WindowMover {
+    static let shared = WindowMover()
+
+    private struct LastMove {
+        let window: AXUIElement
+        let side: Side
+        let index: Int
+        let frame: CGRect
+    }
+
+    private var last: LastMove?
+
+    // MARK: Permission
+
+    var isTrusted: Bool { AXIsProcessTrusted() }
+
+    func requestTrust() {
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+    }
+
+    /// Without access every move fails silently, so ask instead of beeping.
+    private func ensureTrusted() -> Bool {
+        if isTrusted { return true }
+        requestTrust()
+        return false
+    }
+
+    func openAccessibilitySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    // MARK: Actions
+
+    /// Shortcut behaviour: the first press uses the first ratio. Pressing again
+    /// on the same window, untouched since, steps to the next ratio.
+    func cycle(_ side: Side, ratios: [Ratio]) {
+        guard ensureTrusted() else { return }
+        guard !ratios.isEmpty, let window = focusedWindow() else { return NSSound.beep() }
+        var index = 0
+        if let last, last.side == side, CFEqual(last.window, window),
+           let current = frame(of: window), current.isClose(to: last.frame) {
+            index = (last.index + 1) % ratios.count
+        }
+        apply(ratios[index], side: side, to: window, index: index)
+    }
+
+    /// Menu behaviour: apply one exact ratio.
+    func place(_ side: Side, ratio: Ratio, ratios: [Ratio]) {
+        guard ensureTrusted() else { return }
+        guard let window = focusedWindow() else { return NSSound.beep() }
+        apply(ratio, side: side, to: window, index: ratios.firstIndex(of: ratio) ?? 0)
+    }
+
+    private func apply(_ ratio: Ratio, side: Side, to window: AXUIElement, index: Int) {
+        guard let current = frame(of: window), let area = visibleArea(containing: current) else {
+            return NSSound.beep()
+        }
+        let target = Layout.frame(in: area, side: side, ratio: ratio)
+        setFrame(target, of: window)
+        // Read back: some apps (Terminal, editors) snap to their own size steps.
+        last = LastMove(window: window, side: side, index: index, frame: frame(of: window) ?? target)
+    }
+
+    // MARK: Accessibility plumbing
+
+    private func focusedWindow() -> AXUIElement? {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
+        let axApp = AXUIElementCreateApplication(app.processIdentifier)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(axApp, kAXFocusedWindowAttribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    private func frame(of window: AXUIElement) -> CGRect? {
+        var posRef: CFTypeRef?
+        var sizeRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &posRef) == .success,
+              AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sizeRef) == .success,
+              let posRef, let sizeRef else { return nil }
+        var origin = CGPoint.zero
+        var size = CGSize.zero
+        AXValueGetValue(posRef as! AXValue, .cgPoint, &origin)
+        AXValueGetValue(sizeRef as! AXValue, .cgSize, &size)
+        return CGRect(origin: origin, size: size)
+    }
+
+    private func setFrame(_ rect: CGRect, of window: AXUIElement) {
+        var origin = rect.origin
+        var size = rect.size
+        guard let pos = AXValueCreate(.cgPoint, &origin), let sz = AXValueCreate(.cgSize, &size) else { return }
+        // Size, then position, then size again: a window moving to a smaller
+        // or different screen can otherwise be clamped by its old bounds.
+        AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, sz)
+        AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, pos)
+        AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, sz)
+    }
+
+    /// The visible area (minus menu bar and Dock) of the screen holding most of
+    /// the window, converted to Accessibility coordinates.
+    private func visibleArea(containing window: CGRect) -> CGRect? {
+        guard let primary = NSScreen.screens.first else { return nil }
+        let height = primary.frame.height
+        func toAX(_ r: CGRect) -> CGRect {
+            CGRect(x: r.minX, y: height - r.maxY, width: r.width, height: r.height)
+        }
+        let best = NSScreen.screens.max { a, b in
+            toAX(a.frame).intersection(window).area < toAX(b.frame).intersection(window).area
+        }
+        return best.map { toAX($0.visibleFrame) }
+    }
+}
+
+private extension CGRect {
+    var area: CGFloat { isNull ? 0 : width * height }
+
+    func isClose(to other: CGRect, tolerance: CGFloat = 4) -> Bool {
+        abs(minX - other.minX) <= tolerance && abs(minY - other.minY) <= tolerance
+            && abs(width - other.width) <= tolerance && abs(height - other.height) <= tolerance
+    }
+}

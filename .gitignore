@@ -1,0 +1,5 @@
+build/
+Ratio.xcodeproj/
+Ratio/Info.plist
+.DS_Store
+xcuserdata/

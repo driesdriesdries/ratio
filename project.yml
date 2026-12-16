@@ -1,0 +1,30 @@
+name: Ratio
+options:
+  bundleIdPrefix: com.andriesbester
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Ratio:
+    type: application
+    platform: macOS
+    sources: [Ratio]
+    info:
+      path: Ratio/Info.plist
+      properties:
+        CFBundleDisplayName: Ratio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "Copyright 2026 Andries Bester"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.andriesbester.ratio
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: NO

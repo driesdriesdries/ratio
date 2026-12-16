@@ -59,6 +59,8 @@ private struct MenuContent: View {
             }
         }
 
+        Button(title(.fill)) { WindowMover.shared.fill() }
+
         Divider()
         Button("Settings…") {
             openWindow(id: "settings")

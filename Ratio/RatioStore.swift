@@ -42,18 +42,23 @@ final class RatioStore: ObservableObject {
     }
 
     /// Give existing users shortcuts added to the defaults after they saved
-    /// theirs, once, unless the keys are already in use.
+    /// theirs, once each, unless the keys or the action are already in use.
     private func migrate() {
-        let key = "addedTileShortcut"
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
-        UserDefaults.standard.set(true, forKey: key)
-        let tile = Shortcut.tileDefault
-        if !shortcuts.contains(where: { $0.combo == tile.combo || $0.action == tile.action }) {
-            shortcuts.append(tile)
-            // Save explicitly: didSet may not fire while still inside init.
-            if let data = try? JSONEncoder().encode(shortcuts) {
-                UserDefaults.standard.set(data, forKey: shortcutsKey)
+        let added: [(flag: String, shortcut: Shortcut)] = [
+            ("addedTileShortcut", Shortcut.tileDefault),
+            ("addedFillShortcut", Shortcut.fillDefault),
+        ]
+        var changed = false
+        for (flag, new) in added where !UserDefaults.standard.bool(forKey: flag) {
+            UserDefaults.standard.set(true, forKey: flag)
+            if !shortcuts.contains(where: { $0.combo == new.combo || $0.action == new.action }) {
+                shortcuts.append(new)
+                changed = true
             }
+        }
+        // Save explicitly: didSet may not fire while still inside init.
+        if changed, let data = try? JSONEncoder().encode(shortcuts) {
+            UserDefaults.standard.set(data, forKey: shortcutsKey)
         }
     }
 
@@ -83,6 +88,8 @@ final class RatioStore: ObservableObject {
             mover.place(side, ratio: Ratio(percent: percent), ratios: ratios)
         case .tile(let left):
             mover.tile(leftPercent: left)
+        case .fill:
+            mover.fill()
         }
     }
 

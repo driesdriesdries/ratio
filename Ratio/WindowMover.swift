@@ -85,6 +85,16 @@ final class WindowMover {
         last = nil
     }
 
+    /// Make the front window fill its screen's usable area. Not macOS full
+    /// screen: the window stays on the desktop with the menu bar and Dock.
+    func fill() {
+        guard ensureTrusted() else { return }
+        guard let window = focusedWindow(), let current = frame(of: window),
+              let area = visibleArea(containing: current) else { return NSSound.beep() }
+        setFrame(area, of: window)
+        last = nil
+    }
+
     private func apply(_ ratio: Ratio, side: Side, to window: AXUIElement, index: Int) {
         guard let current = frame(of: window), let area = visibleArea(containing: current) else {
             return NSSound.beep()

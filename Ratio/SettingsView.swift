@@ -74,7 +74,8 @@ struct SettingsView: View {
         }
     }
 
-    /// Cycle actions, then Left/Right for every ratio. Keeps the current choice
+    /// Cycle actions, then Left/Right and Split for every ratio, then Fill
+    /// screen. Keeps the current choice
     /// even if its ratio was removed from the list.
     private func actionChoices(including current: ShortcutAction) -> [ShortcutAction] {
         var choices: [ShortcutAction] = [.cycle(.left), .cycle(.right)]
@@ -82,6 +83,7 @@ struct SettingsView: View {
             choices += store.ratios.map { .place(side, percent: $0.percent) }
         }
         choices += store.ratios.map { .tile(leftPercent: $0.percent) }
+        choices.append(.fill)
         if !choices.contains(current) { choices.append(current) }
         return choices
     }

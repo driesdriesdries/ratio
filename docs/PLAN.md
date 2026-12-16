@@ -7,6 +7,7 @@ Decisions (2026-12-16):
 - Trigger: keyboard shortcuts plus a menu bar menu. Drag-to-edge snapping is later, if ever.
 - Scope: splits only (50/50, 33/66, 60/40, both sides) plus custom ratios. Update 2026-12-16: Dries is replacing Rectangle with Ratio, so ⌃⌥ + arrows now belong to Ratio. Candidates if he misses them: maximize, center, next display.
 - Portfolio: public GitHub repo, signed and notarized build, case study on andriesbester.com.
+- Update 2026-12-16: just for Dries, not for sale. No Apple Developer account, no rename needed (an App Store app is called Ratio, which only matters for sale). Public repo with an unsigned download is enough.
 
 Stack: Swift 5 mode, SwiftUI MenuBarExtra, Accessibility API (AXUIElement) to move windows, Carbon RegisterEventHotKey for global shortcuts. xcodegen generates the Xcode project from project.yml. `scripts/install.sh` builds and installs to ~/Applications.
 
@@ -18,8 +19,6 @@ Stack: Swift 5 mode, SwiftUI MenuBarExtra, Accessibility API (AXUIElement) to mo
 - [x] Editable shortcuts in Settings (recorder); defaults ⌃⌥← left 40%, ⌃⌥→ right 60% (pulled forward from M2, 2026-12-16, as Dries drops Rectangle)
 - [x] Settings window: add, remove, reorder ratios; open at login
 - [ ] Dries uses it daily for a few days (Rectangle uninstalled); note friction
-- [ ] Long-lead, start now: enrol in the Apple Developer Program (USD 99/yr, can take days). Needed for a signed, notarized public build (local self-signed cert covers dev for now).
-- [ ] Long-lead, start now: final name + app icon (check the name is free on GitHub and the App Store)
 - [ ] Long-lead, start now: keep a build diary (docs/DIARY.md) and screenshots for the case study
 
 ### M2: make it yours
@@ -27,7 +26,7 @@ Stack: Swift 5 mode, SwiftUI MenuBarExtra, Accessibility API (AXUIElement) to mo
 - Small on-screen HUD showing the ratio just applied
 
 ### M3: public release
-- Developer ID signing + notarization, DMG, GitHub Releases
+- Public GitHub repo (free account is fine), unsigned zip on GitHub Releases with "Open Anyway" steps
 - Updates (Sparkle)
 - README with demo GIF, MIT licence, make repo public
 
